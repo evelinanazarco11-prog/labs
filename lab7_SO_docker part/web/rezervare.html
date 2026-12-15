@@ -1,0 +1,121 @@
+
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TravelEase - Rezervare</title>
+
+    <link rel="stylesheet" href="http://localhost:8082/style.css">
+</head>
+<body>
+
+    <header>
+        <div class="logo">
+            <h1>TravelEase</h1>
+            <p>Descoperă. Explorează. Călătorește.</p>
+        </div>
+
+        <nav>
+            <a href="index.html">Acasă</a>
+            <a href="destinatii.html">Destinații</a>
+            <a href="rezervare.html" class="active">Rezervare</a>
+        </nav>
+    </header>
+
+    <main>
+
+        <section class="page-intro">
+            <h2>Planifică următoarea ta călătorie</h2>
+
+            <p>
+                Completează formularul de mai jos pentru a pregăti
+                o experiență de neuitat.
+            </p>
+        </section>
+
+        <section class="reservation-section">
+
+            <div class="reservation-info">
+                <h3>Rezervă o experiență TravelEase</h3>
+
+                <p>
+                    Alege destinația preferată, data călătoriei
+                    și numărul de persoane.
+                </p>
+
+                <img
+                    src="http://localhost:8081/assets/general_wallpaper.jpg"
+                    alt="Peisaj montan">
+
+            </div>
+
+            <form class="reservation-form" action="#" method="get">
+
+                <h3>Datele rezervării</h3>
+
+                <label for="name">Nume și prenume</label>
+                <input
+                    type="text"
+                    id="name"
+                    name="name"
+                    placeholder="Introdu numele"
+                    required>
+
+                <label for="email">Adresa de e-mail</label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    placeholder="exemplu@email.com"
+                    required>
+
+                <label for="destination">Destinația dorită</label>
+
+                <select id="destination" name="destination" required>
+                    <option value="">Selectează destinația</option>
+                    <option value="Orheiul Vechi">Orheiul Vechi</option>
+                    <option value="Cricova">Cricova</option>
+                    <option value="Cetatea Soroca">Cetatea Soroca</option>
+                    <option value="Mănăstirea Saharna">Mănăstirea Saharna</option>
+                </select>
+
+                <label for="date">Data călătoriei</label>
+                <input
+                    type="date"
+                    id="date"
+                    name="date"
+                    required>
+
+                <label for="persons">Numărul de persoane</label>
+
+                <input
+                    type="number"
+                    id="persons"
+                    name="persons"
+                    min="1"
+                    max="20"
+                    value="1"
+                    required>
+
+                <button type="submit" class="button">
+                    Trimite cererea
+                </button>
+
+                <p class="form-note">
+                    Formular demonstrativ. Datele nu sunt salvate
+                    și nu sunt transmise către un serviciu de rezervări.
+                </p>
+
+            </form>
+
+        </section>
+
+    </main>
+
+    <footer>
+        <p>&copy; 2026 TravelEase. Toate drepturile rezervate.</p>
+    </footer>
+
+</body>
+</html>
