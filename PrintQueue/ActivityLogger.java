@@ -1,30 +1,38 @@
 
-import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 public class ActivityLogger {
 
     private final List<String> entries = new ArrayList<>();
+    private final Consumer<String> listener;
 
-    public void log(String message) {
-
-        String time = LocalTime.now().withNano(0).toString();
-
-        entries.add("[" + time + "] " + message);
+    public ActivityLogger(Consumer<String> listener) {
+        this.listener = listener;
     }
 
-    public String getLog() {
+    public void log(String message) {
+        String entry = "[" +
+                java.time.LocalTime.now().withNano(0) +
+                "] " + message;
 
-        if (entries.isEmpty()) {
-            return "Nu există încă operații înregistrate.";
+        entries.add(entry);
+
+        if (listener != null) {
+            listener.accept(entry);
         }
+    }
 
-        return String.join("\n", entries);
+    public List<String> getEntries() {
+        return new ArrayList<>(entries);
     }
 
     public void clear() {
         entries.clear();
-        log("Jurnalul a fost resetat.");
+
+        if (listener != null) {
+            listener.accept("Jurnalul a fost golit.");
+        }
     }
 }

@@ -2,94 +2,76 @@
 import java.io.File;
 
 public class Document {
-
     private final File file;
+    private final String name;
     private final int pages;
     private final int memoryMB;
+    private final long addedOrder;
 
+    private int priority;
     private String status;
     private int progress;
-    private int currentPage;
-
-    private final long order;
     private long lastUsed;
     private int usageCount;
 
-    public Document(File file, int pages, long order) {
+    private static long counter = 0;
+
+    public Document(File file, int pages, int memoryMB, int priority) {
+        if (file == null || pages <= 0 || memoryMB <= 0) {
+            throw new IllegalArgumentException("Date invalide pentru document.");
+        }
 
         this.file = file;
+        this.name = file.getName();
         this.pages = pages;
-        this.order = order;
-
-        // Dimensiunea fișierului, rotunjită în sus la MB.
-        long fileMB = Math.max(1,
-                (file.length() + 1024 * 1024 - 1) / (1024 * 1024));
-
-        // Memoria simulată reprezintă de două ori dimensiunea fișierului.
-        this.memoryMB = (int) (fileMB * 2);
+        this.memoryMB = memoryMB;
+        this.priority = priority;
+        this.addedOrder = ++counter;
 
         this.status = "În așteptare";
         this.progress = 0;
-        this.currentPage = 0;
-
-        this.lastUsed = System.currentTimeMillis();
+        this.lastUsed = System.nanoTime();
         this.usageCount = 0;
+
+        setPriority(priority);
     }
 
-    public File getFile() {
-        return file;
+    public File getFile() { return file; }
+    public String getName() { return name; }
+    public int getPages() { return pages; }
+    public int getMemoryMB() { return memoryMB; }
+    public long getAddedOrder() { return addedOrder; }
+
+    public int getPriority() { return priority; }
+
+    public void setPriority(int priority) {
+        if (priority < 1 || priority > 3) {
+            throw new IllegalArgumentException(
+                    "Prioritatea trebuie să fie între 1 și 3."
+            );
+        }
+        this.priority = priority;
     }
 
-    public String getName() {
-        return file.getName();
-    }
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
 
-    public int getPages() {
-        return pages;
-    }
-
-    public int getMemoryMB() {
-        return memoryMB;
-    }
-
-    public String getStatus() {
-        return status;
-    }
-
-    public void setStatus(String status) {
-        this.status = status;
-    }
-
-    public int getProgress() {
-        return progress;
-    }
+    public int getProgress() { return progress; }
 
     public void setProgress(int progress) {
-        this.progress = progress;
+        this.progress = Math.max(0, Math.min(100, progress));
     }
 
-    public int getCurrentPage() {
-        return currentPage;
+    public long getLastUsed() { return lastUsed; }
+
+    public void updateLastUsed() {
+        lastUsed = System.nanoTime();
     }
 
-    public void setCurrentPage(int currentPage) {
-        this.currentPage = currentPage;
-    }
-
-    public long getOrder() {
-        return order;
-    }
-
-    public long getLastUsed() {
-        return lastUsed;
-    }
-
-    public int getUsageCount() {
-        return usageCount;
-    }
+    public int getUsageCount() { return usageCount; }
 
     public void registerUse() {
         usageCount++;
-        lastUsed = System.currentTimeMillis();
+        updateLastUsed();
     }
 }

@@ -1,46 +1,70 @@
 
+import java.io.File;
+import java.util.Comparator;
 import java.util.List;
 
 public class ReplacementManager {
 
-    public Document selectDocument(List<Document> documents,
-                                   String algorithm) {
+    public Document replaceDocument(
+            List<Document> documents,
+            File newFile,
+            int pages,
+            int memoryMB,
+            int priority,
+            String algorithm) {
 
-        Document selected = null;
+        Document victim = findVictim(documents, algorithm);
 
-        for (Document document : documents) {
-
-            if (!document.getStatus().equals("Finalizat")) {
-                continue;
-            }
-
-            if (selected == null) {
-                selected = document;
-                continue;
-            }
-
-            switch (algorithm) {
-
-                case "FIFO":
-                    if (document.getOrder() < selected.getOrder()) {
-                        selected = document;
-                    }
-                    break;
-
-                case "LRU":
-                    if (document.getLastUsed() < selected.getLastUsed()) {
-                        selected = document;
-                    }
-                    break;
-
-                case "LFU":
-                    if (document.getUsageCount() < selected.getUsageCount()) {
-                        selected = document;
-                    }
-                    break;
-            }
+        if (victim == null) {
+            return null;
         }
 
-        return selected;
+        Document replacement = new Document(
+                newFile, pages, memoryMB, priority
+        );
+
+        int index = documents.indexOf(victim);
+        documents.set(index, replacement);
+
+        return replacement;
+    }
+
+    private Document findVictim(
+            List<Document> documents, String algorithm) {
+
+        List<Document> completed = documents.stream()
+                .filter(d -> "Finalizat".equals(d.getStatus()))
+                .toList();
+
+        if (completed.isEmpty()) {
+            return null;
+        }
+
+        switch (algorithm) {
+            case "FIFO":
+                return completed.stream()
+                        .min(Comparator.comparingLong(
+                                Document::getAddedOrder))
+                        .orElse(null);
+
+            case "LRU":
+                return completed.stream()
+                        .min(Comparator.comparingLong(
+                                Document::getLastUsed))
+                        .orElse(null);
+
+            case "LFU":
+                return completed.stream()
+                        .min(Comparator.comparingInt(
+                                        Document::getUsageCount)
+                                .thenComparingLong(
+                                        Document::getAddedOrder))
+                        .orElse(null);
+
+            default:
+                throw new IllegalArgumentException(
+                        "Algoritm de înlocuire necunoscut."
+                );
+        }
     }
 }

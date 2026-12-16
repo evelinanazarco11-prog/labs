@@ -1,172 +1,133 @@
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 public class MemoryManager {
 
-    private static class MemoryBlock {
+    private static final int TOTAL_MEMORY = 20;
 
+    private static class Block {
         int start;
         int size;
-        Document owner;
 
-        MemoryBlock(int start, int size, Document owner) {
+        Block(int start, int size) {
             this.start = start;
             this.size = size;
-            this.owner = owner;
-        }
-
-        boolean isFree() {
-            return owner == null;
         }
     }
 
-    private final int totalMemory = 512;
-    private final List<MemoryBlock> blocks = new ArrayList<>();
-
-    private String algorithm = "First Fit";
+    private final List<Block> freeBlocks = new ArrayList<>();
+    private final Map<Document, Block> allocated = new HashMap<>();
 
     public MemoryManager() {
-        blocks.add(new MemoryBlock(0, totalMemory, null));
+        freeBlocks.add(new Block(0, TOTAL_MEMORY));
     }
 
-    public void setAlgorithm(String algorithm) {
-        this.algorithm = algorithm;
-    }
+    public synchronized boolean allocate(
+            Document document, String algorithm) {
 
-    public boolean allocate(Document document) {
+        if (allocated.containsKey(document)) {
+            return true;
+        }
 
-        MemoryBlock selected = null;
+        int selected = -1;
+        int required = document.getMemoryMB();
 
-        for (MemoryBlock block : blocks) {
-
-            if (!block.isFree() ||
-                    block.size < document.getMemoryMB()) {
-                continue;
-            }
-
-            if (algorithm.equals("First Fit")) {
-                selected = block;
-                break;
-            }
-
-            if (algorithm.equals("Best Fit")) {
-                if (selected == null || block.size < selected.size) {
-                    selected = block;
-                }
-            }
-
-            if (algorithm.equals("Worst Fit")) {
-                if (selected == null || block.size > selected.size) {
-                    selected = block;
+        for (int i = 0; i < freeBlocks.size(); i++) {
+            if (freeBlocks.get(i).size >= required) {
+                if (selected == -1) {
+                    selected = i;
+                } else if ("Best Fit".equals(algorithm)
+                        && freeBlocks.get(i).size < freeBlocks.get(selected).size) {
+                    selected = i;
+                } else if ("Worst Fit".equals(algorithm)
+                        && freeBlocks.get(i).size > freeBlocks.get(selected).size) {
+                    selected = i;
                 }
             }
         }
 
-        if (selected == null) {
+        if (selected == -1) {
             return false;
         }
 
-        int requested = document.getMemoryMB();
+        Block block = freeBlocks.get(selected);
+        Block used = new Block(block.start, required);
 
-        if (selected.size > requested) {
+        block.start += required;
+        block.size -= required;
 
-            MemoryBlock remaining = new MemoryBlock(
-                    selected.start + requested,
-                    selected.size - requested,
-                    null
-            );
-
-            blocks.add(blocks.indexOf(selected) + 1, remaining);
+        if (block.size == 0) {
+            freeBlocks.remove(selected);
         }
 
-        selected.size = requested;
-        selected.owner = document;
-
+        allocated.put(document, used);
         return true;
     }
 
-    public void release(Document document) {
+    public synchronized void release(Document document) {
+        Block block = allocated.remove(document);
 
-        for (MemoryBlock block : blocks) {
-
-            if (block.owner == document) {
-                block.owner = null;
-                break;
-            }
+        if (block == null) {
+            return;
         }
 
+        freeBlocks.add(new Block(block.start, block.size));
         mergeFreeBlocks();
     }
 
     private void mergeFreeBlocks() {
+        freeBlocks.sort(Comparator.comparingInt(b -> b.start));
 
-        for (int i = 0; i < blocks.size() - 1; i++) {
+        for (int i = 0; i < freeBlocks.size() - 1; ) {
+            Block current = freeBlocks.get(i);
+            Block next = freeBlocks.get(i + 1);
 
-            MemoryBlock current = blocks.get(i);
-            MemoryBlock next = blocks.get(i + 1);
-
-            if (current.isFree() && next.isFree()) {
-
+            if (current.start + current.size == next.start) {
                 current.size += next.size;
-                blocks.remove(i + 1);
-                i--;
+                freeBlocks.remove(i + 1);
+            } else {
+                i++;
             }
         }
     }
 
-    public int getUsedMemory() {
-
+    public synchronized int getUsedMemory() {
         int used = 0;
 
-        for (MemoryBlock block : blocks) {
-            if (!block.isFree()) {
-                used += block.size;
-            }
+        for (Block block : allocated.values()) {
+            used += block.size;
         }
 
         return used;
     }
 
-    public int getFreeMemory() {
-        return totalMemory - getUsedMemory();
+    public synchronized int getFreeMemory() {
+        return TOTAL_MEMORY - getUsedMemory();
     }
 
-    public String getInformation() {
+    public int getTotalMemory() {
+        return TOTAL_MEMORY;
+    }
+
+    public synchronized int getAllocatedCount() {
+        return allocated.size();
+    }
+
+    public synchronized String getBlocksInfo() {
+        if (freeBlocks.isEmpty()) {
+            return "Nu există blocuri libere.";
+        }
 
         StringBuilder result = new StringBuilder();
 
-        result.append("MEMORIE TOTALĂ: ")
-                .append(totalMemory).append(" MB\n");
-
-        result.append("MEMORIE UTILIZATĂ: ")
-                .append(getUsedMemory()).append(" MB\n");
-
-        result.append("MEMORIE LIBERĂ: ")
-                .append(getFreeMemory()).append(" MB\n");
-
-        result.append("ALGORITM: ")
-                .append(algorithm).append("\n\n");
-
-        result.append("DISTRIBUȚIA BLOCURILOR:\n");
-
-        for (MemoryBlock block : blocks) {
-
+        for (Block block : freeBlocks) {
             result.append("Bloc ")
                     .append(block.start)
                     .append(" - ")
                     .append(block.start + block.size - 1)
-                    .append(" | ")
+                    .append(": ")
                     .append(block.size)
-                    .append(" MB | ");
-
-            if (block.isFree()) {
-                result.append("LIBER");
-            } else {
-                result.append(block.owner.getName());
-            }
-
-            result.append("\n");
+                    .append(" MB\n");
         }
 
         return result.toString();
